@@ -55,6 +55,7 @@
   .layout .board { min-width: 0; }
   .repos { flex: none; width: 184px; padding: 20px 0 40px 20px; }
   .repos[hidden] { display: none; }
+  .repos .group { margin-bottom: 16px; }
   .repos h2 {
     margin: 0 0 8px; padding: 0 12px; font-size: 13px; font-weight: 600; line-height: 20px;
   }
@@ -303,6 +304,7 @@
   @media (max-width: 840px) {
     .layout { flex-direction: column; }
     .repos { display: flex; gap: 6px; width: auto; padding: 12px 32px 0; overflow-x: auto; }
+    .repos .group { display: flex; gap: 6px; margin: 0; }
     .repos h2 { display: none; }
     .repo { flex: none; width: auto; min-height: 44px; }
     .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -520,8 +522,11 @@ function pickRepo() {
   return repos
 }
 
+// A factory for several projects writes `project` too. A project with one repo needs no heading.
 function renderRepos(repos) {
-  const html = repos.length < 2 ? '' : '<h2>Repos</h2>' + repos.map((name) => {
+  const projectOf = (name) => jobs.find((j) => j.repo === name && j.project)?.project || ''
+  const projects = [...new Set(repos.map(projectOf))].sort((a, b) => a.localeCompare(b))
+  const row = (name) => {
     const count = (set) => jobs.filter((j) => j.repo === name && set.has(j.stage)).length
     const [live, human] = [count(LIVE), count(ON_YOU)]
     return `<button class="repo" data-repo="${esc(name)}" ${name === repo ? 'aria-current="true"' : ''}>
@@ -529,6 +534,11 @@ function renderRepos(repos) {
       ${live ? `<span class="live" title="${live} running" aria-label="${live} running"><span class="pulse"></span>${live}</span>` : ''}
       ${human ? `<span class="human" title="${human} waiting for you" aria-label="${human} waiting for you">! ${human}</span>` : ''}
     </button>`
+  }
+  const html = repos.length < 2 ? '' : projects.map((project) => {
+    const own = repos.filter((name) => projectOf(name) === project)
+    const head = projects.length === 1 ? 'Repos' : own.length > 1 ? project || 'Other repos' : ''
+    return `<div class="group">${head ? `<h2>${esc(head)}</h2>` : ''}${own.map(row).join('')}</div>`
   }).join('')
   if (html === lastRepos) return
   lastRepos = html
