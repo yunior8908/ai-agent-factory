@@ -28,6 +28,7 @@
     color: var(--text);
     font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
+    min-height: 100vh; display: flex; flex-direction: column;
   }
   button { font: inherit; color: inherit; }
 
@@ -52,25 +53,27 @@
   /* Board */
   .board {
     display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px;
-    padding: 20px 32px 40px; align-items: start;
+    padding: 20px 32px 40px; align-items: start; flex: 1; align-content: start;
   }
   .col { min-width: 0; }
   .col-head {
-    display: flex; align-items: center; gap: 8px; padding: 0 2px 10px;
-    border-bottom: 1px solid var(--line); margin-bottom: 12px; position: relative;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px;
+    align-items: baseline; padding: 0 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 12px;
   }
-  .col-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
-  .col-head .who { font-size: 11px; color: var(--faint); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .col-head .count {
-    margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted);
-  }
-  .col:not(:last-child):not(:nth-last-child(2)) .col-head::after {
-    content: "›"; position: absolute; right: -10px; top: -2px; color: var(--faint); font-size: 16px;
+  .col-head h2 { margin: 0; font-size: 13px; font-weight: 600; line-height: 20px; white-space: nowrap; }
+  .col-head .count { font-family: var(--mono); font-size: 12px; line-height: 20px; color: var(--muted); }
+  .col-head .count.zero { color: var(--faint); }
+  .col-head .who {
+    grid-column: 1 / -1; font-family: var(--mono); font-size: 11px; line-height: 16px;
+    color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .col.human .col-head { border-bottom-color: color-mix(in srgb, var(--human) 55%, transparent); }
   .col.human h2 { color: var(--human); }
   .col.merged-col h2 { color: var(--merged); }
   .empty { color: var(--faint); font-size: 12px; padding: 4px 2px; }
+  .col .empty {
+    border: 1px dashed var(--line); border-radius: 10px; padding: 11px 12px; line-height: 18px;
+  }
 
   /* Cards */
   .card {
@@ -79,6 +82,7 @@
     padding: 12px 12px 10px; margin-bottom: 10px;
     transition: background .15s, border-color .15s, transform .15s;
   }
+  .card:last-child { margin-bottom: 0; }
   .card:hover { background: var(--card-hover); transform: translateY(-1px); }
   .card:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
   .card.live { border-color: color-mix(in srgb, var(--active) 35%, var(--line)); }
@@ -90,7 +94,7 @@
   .card.done { opacity: .72; }
   .card.rejected .feature { text-decoration: line-through; text-decoration-color: var(--faint); }
   .flag.wait { color: var(--changes); }
-  .card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; min-height: 18px; }
   .num { font-family: var(--mono); font-size: 12px; color: var(--muted); }
   .card-top .num { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pulse {
@@ -105,20 +109,21 @@
   .links { display: flex; gap: 10px; font-family: var(--mono); font-size: 11px; }
   .links a { color: var(--active); text-decoration: none; }
   .links a:hover { text-decoration: underline; }
-  .meta { display: flex; gap: 10px; margin-top: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .meta { display: flex; white-space: nowrap; gap: 10px; margin-top: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
   .meta .risk-high { color: var(--human); } .meta .risk-medium { color: var(--changes); }
-  .chip.gate { flex: 0 0 38px; }
   .chip.FAIL { border: 1px solid transparent; color: var(--human); background: color-mix(in srgb, var(--human) 16%, transparent); }
   .branch {
     font-family: var(--mono); font-size: 11px; color: var(--faint);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .rounds { margin-top: 10px; display: grid; gap: 5px; }
-  .round { display: flex; align-items: center; gap: 4px; }
-  .round .r { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 20px; }
+  /* Fixed badge widths, so rounds line up inside a card and across cards. */
+  .round { display: flex; align-items: center; gap: 3px; }
+  .chip.gate, .chip.code { flex: 0 1 30px; } .chip.ux, .chip.ui { flex: 0 1 20px; } .chip.security { flex: 0 1 25px; }
+  .round .r { font-family: var(--mono); font-size: 10px; color: var(--faint); flex: 0 0 16px; }
   .chip {
-    flex: 1; text-align: center; font-family: var(--mono); font-size: 10px;
-    padding: 2px 0; border-radius: 4px; border: 1px dashed var(--faint); color: var(--faint);
+    text-align: center; font-family: var(--mono); font-size: 10px; line-height: 15px;
+    padding: 1px 0; white-space: nowrap; border-radius: 4px; border: 1px dashed var(--faint); color: var(--faint);
   }
   .chip.wait { animation: breathe 1.6s ease-in-out infinite; }
   .chip.PASS {
@@ -130,6 +135,14 @@
     background: color-mix(in srgb, var(--changes) 16%, transparent);
   }
   .chip.bad { border: 1px solid var(--human); color: var(--human); }
+  .changes {
+    display: block; width: 100%; margin-top: 8px; padding: 0; border: 0; background: none; cursor: pointer;
+    text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-family: var(--mono); font-size: 10.5px; line-height: 16px; color: var(--muted);
+  }
+  .changes:hover { color: var(--text); }
+  .changes:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; border-radius: 3px; }
+  .add { color: var(--pass); } .del { color: var(--human); }
   .hint {
     margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line);
     font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.6;
@@ -146,7 +159,7 @@
     opacity: 0; pointer-events: none; transition: opacity .2s;
   }
   .drawer {
-    position: fixed; top: 0; right: 0; bottom: 0; width: min(920px, 100vw);
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(960px, 100vw);
     background: var(--panel); border-left: 1px solid var(--line);
     display: grid; grid-template-rows: auto 1fr; transform: translateX(100%);
     transition: transform .25s ease;
@@ -154,7 +167,7 @@
   .open .scrim { opacity: 1; pointer-events: auto; }
   .open .drawer { transform: none; }
   .d-head { padding: 20px 24px 16px; border-bottom: 1px solid var(--line); position: relative; }
-  .d-head .num { font-size: 12px; }
+  .d-head .num { font-size: 12px; padding-right: 40px; }
   .d-head h3 { margin: 4px 40px 6px 0; font-size: 16px; font-weight: 600; line-height: 1.35; }
   .close {
     position: absolute; top: 16px; right: 16px; width: 32px; height: 32px;
@@ -162,13 +175,14 @@
     color: var(--muted); font-size: 18px; line-height: 1;
   }
   .close:hover { color: var(--text); border-color: var(--muted); }
-  .d-body { display: grid; grid-template-columns: 200px 1fr; min-height: 0; }
-  .files { border-right: 1px solid var(--line); padding: 14px 10px; overflow-y: auto; }
+  .d-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 0; }
+  .files { border-right: 1px solid var(--line); padding: 14px 16px; overflow-y: auto; }
   .files .group {
     font-size: 10px; text-transform: uppercase; letter-spacing: .08em;
     color: var(--faint); margin: 12px 8px 4px;
   }
   .files .group:first-child { margin-top: 0; }
+  .files .group .sum { margin-left: 6px; font-family: var(--mono); font-size: 11px; letter-spacing: 0; }
   .file {
     display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
     background: none; border: 0; border-radius: 6px; padding: 5px 8px; cursor: pointer;
@@ -177,6 +191,7 @@
   .file:hover { background: var(--card); color: var(--text); }
   .file.on { background: var(--card-hover); color: var(--text); }
   .file .rn { display: none; }
+  .file.src { display: block; font-size: 11.5px; padding: 3px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .file .v { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: none; }
   .v.good { background: var(--pass); } .v.warn { background: var(--changes); } .v.stop { background: var(--human); }
   .doc { overflow-y: auto; padding: 22px 28px 60px; min-width: 0; }
@@ -215,6 +230,35 @@
   .verdict.warn { color: var(--changes); background: color-mix(in srgb, var(--changes) 16%, transparent); }
   .verdict.stop { color: var(--human); background: color-mix(in srgb, var(--human) 16%, transparent); }
   .note { color: var(--faint); font-size: 13px; }
+
+  /* Changed lines */
+  .dfile .p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .dfile { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 18px; font-family: var(--mono); font-size: 12px; }
+  .dfile summary {
+    position: sticky; top: -22px; display: flex; gap: 10px; cursor: pointer; list-style: none; /* -22px: over .doc's top padding */ padding: 8px 12px;
+    font-size: 12px; font-weight: 600; line-height: 1.5;
+    background: var(--card); border-radius: 8px;
+  }
+  .dfile[open] summary { border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; }
+  .dfile summary::-webkit-details-marker { display: none; }
+  .dfile summary::before { content: "▸"; color: var(--muted); }
+  .dfile[open] summary::before { content: "▾"; }
+  .dfile summary:hover { background: var(--card-hover); }
+  .dfile summary:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }
+  .fold {
+    display: block; margin: 0 0 10px auto; padding: 0; border: 0; background: none; cursor: pointer;
+    font-size: 12px; color: var(--muted);
+  }
+  .fold:hover { color: var(--text); }
+  .fold:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; border-radius: 3px; }
+  .dl { display: grid; grid-template-columns: 5ch 5ch 2ch minmax(0, 1fr); line-height: 1.55; }
+  .dl .n { text-align: right; padding-right: 1ch; color: var(--faint); user-select: none; }
+  .dl .s { text-align: center; user-select: none; }
+  .dl .t { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 10px; }
+  .dl.plus { background: color-mix(in srgb, var(--pass) 13%, transparent); }
+  .dl.minus { background: color-mix(in srgb, var(--human) 14%, transparent); }
+  .dl.plus .s { color: var(--pass); } .dl.minus .s { color: var(--human); }
+  .hunk { padding: 3px 12px; color: var(--faint); background: var(--bg); overflow-wrap: anywhere; }
   .md .summary {
     background: var(--card); border: 1px solid var(--line); border-radius: 8px;
     padding: 12px 16px 4px; margin: 0 0 22px;
@@ -230,15 +274,18 @@
     display: flex; gap: 20px; flex-wrap: wrap;
   }
 
-  @media (max-width: 1100px) {
+  @media (max-width: 1424px) {
     .board { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 28px; }
-    .col-head::after { display: none; }
+  }
+  @media (max-width: 840px) {
+    .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
     header { padding: 20px 16px 4px; }
     .banner { margin: 12px 16px 0; }
     .board { grid-template-columns: 1fr; padding: 16px 16px 32px; }
-    footer { padding: 0 16px 24px; }
+    footer { padding: 0 16px 24px; flex-direction: column; gap: 4px; }
+    .drawer { border-left: 0; }
     .d-head { padding: 16px; }
     .d-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
     .files {
@@ -246,9 +293,14 @@
       overflow-x: auto; padding: 8px;
     }
     .files .group { display: none; }
+    .files .group.changed { display: block; margin: 0 4px 0 12px; align-self: center; white-space: nowrap; }
     .file { width: auto; white-space: nowrap; }
-    .file .rn { display: inline; white-space: pre; }
+    .file.src { flex: none; padding: 5px 8px; }
+    .file .rn { display: inline; }
     .doc { padding: 18px 16px 48px; }
+    .dl { grid-template-columns: 4ch 2ch minmax(0, 1fr); }
+    .dl .old { display: none; }
+    .dfile summary { top: -18px; }
   }
 </style>
 </head>
@@ -261,7 +313,7 @@
 <main class="board" id="board"></main>
 <footer>
   <span>/factory run</span>
-  <span>/factory run &lt;n&gt;</span>
+  <span id="run-one">/factory run &lt;n&gt;</span>
   <span>/factory &lt;anything&gt;</span>
   <span id="totals"></span>
 </footer>
@@ -285,14 +337,16 @@
 <script>
 const POLL_MS = 2000
 const COLUMNS = [
-  { label: 'Intake', who: 'intake · fable', stages: ['intake', 'needs-info'] },
-  { label: 'Spec', who: 'spec-writer · opus', stages: ['spec'] },
+  { label: 'Intake', who: 'accept · ask · reject', stages: ['intake', 'needs-info'] },
+  { label: 'Spec', who: 'spec-writer', stages: ['spec'] },
   { label: 'Build', who: 'builder · gate', stages: ['build', 'gate'] },
   { label: 'Review', who: 'routed reviewers', stages: ['review'] },
-  { label: 'Approve', who: 'approver · merge', stages: ['approve', 'merging'] },
-  { label: 'Needs human', who: 'you', stages: ['needs-human'], cls: 'human' },
+  { label: 'Approve', who: 'approver', stages: ['approve', 'merging'] },
+  { label: 'Needs you', who: 'approve · merge', stages: ['needs-approval', 'needs-human', 'ready'], cls: 'human' },
   { label: 'Done', who: 'merged · rejected', stages: ['merged', 'rejected'], cls: 'merged-col' },
 ]
+// One board for every install: `needs-approval` and `ready` exist only in factories that wait
+// for a person there, and `merging` only in those that merge by themselves.
 const STAGES = new Set(COLUMNS.flatMap((c) => c.stages))
 const LIVE = new Set(['intake', 'spec', 'build', 'gate', 'review', 'approve', 'merging'])
 const SHORT = { code: 'code', ux: 'ux', ui: 'ui', security: 'sec' }
@@ -307,6 +361,8 @@ const roundCache = new Map() // "<job>/<n>" -> verdicts of a finished round
 let openJobId = null
 let openPath = null
 let openText = null
+let openAt = 0 // the changed file in view
+let pickedAt = 0 // when it was picked in the side list
 
 async function fetchText(url) {
   const res = await fetch(url, { cache: 'no-store' })
@@ -352,7 +408,7 @@ function roundRow(job, n, v) {
   const cells = [chip('gate', v.gate, current && job.stage === 'gate', 'gate', 'gate')]
   if (v.gate === 'PASS') {
     for (const r of Object.keys(job.agents.reviewers)) {
-      cells.push(chip(SHORT[r] || r, v.reviews[r], current && job.stage === 'review', r))
+      cells.push(chip(SHORT[r] || r, v.reviews[r], current && job.stage === 'review', r, r))
     }
   }
   return `<div class="round"><span class="r">R${n}</span>${cells.join('')}</div>`
@@ -374,17 +430,29 @@ function links(job) {
   return out.join('')
 }
 
+const totals = (c) => `<span class="add">+${c.added}</span> <span class="del">−${c.deleted}</span>`
+const changeLine = (c) => `${c.files} ${c.files === 1 ? 'file' : 'files'} ${totals(c)}`
+
+// 004-dark-mode → 004. A factory for several repos names the repo first: api-057-fix-login → api 57.
+const REPO_ID = /^([a-z]\w*)-(\d+)/i
+function shortId(id) {
+  const m = id.match(REPO_ID)
+  return m ? `${m[1]} ${Number(m[2])}` : id.split('-')[0]
+}
+
 function card(job, rounds) {
   const live = LIVE.has(job.stage)
-  const human = job.stage === 'needs-human'
+  const human = ['needs-approval', 'needs-human', 'ready'].includes(job.stage)
   const done = job.stage === 'merged' || job.stage === 'rejected'
-  const [num, ...slug] = job.id.split('-')
-  const flag = human ? '<span class="flag">your call</span>'
+  const num = shortId(job.id)
+  const flag = job.stage === 'needs-approval' ? '<span class="flag">approve spec</span>'
+    : job.stage === 'ready' ? '<span class="flag">merge</span>'
+    : human ? '<span class="flag">your call</span>'
     : job.stage === 'needs-info' ? '<span class="flag wait">asked author</span>'
     : job.stage === 'rejected' ? '<span class="flag wait">rejected</span>' : ''
   const risk = job.intake?.risk
   const meta = [
-    risk ? `<span class="risk-${esc(risk)}">${esc(risk)}</span>` : '',
+    risk ? `<span class="risk-${esc(risk)}">${esc(risk)}</span>` : '<span>unrated</span>',
     `<span>$${Number(job.cost_usd).toFixed(2)}</span>`,
     `<span>${elapsed(job)}</span>`,
   ].join('')
@@ -393,14 +461,15 @@ function card(job, rounds) {
              data-job="${esc(job.id)}" tabindex="0">
       <div class="card-top">
         ${live ? '<span class="pulse" aria-label="running"></span>' : ''}
-        <span class="num">${esc(num)} · ${esc(slug.join('-'))}</span>
+        <span class="num">${esc(num)}</span>
         ${flag}
       </div>
       <p class="feature">${esc(job.title)}</p>
       <div class="links">${links(job)}</div>
       ${rounds.length ? `<div class="rounds">${rounds.join('')}</div>` : ''}
+      ${job.changes ? `<button class="changes" data-changes title="See the changed lines">${changeLine(job.changes)}</button>` : ''}
       <div class="meta">${meta}</div>
-      ${human ? `<div class="hint">${job.pr ? `merge PR #${job.pr} to approve<br>` : ''}or give feedback: /factory &lt;anything&gt;</div>` : ''}
+      ${human ? `<div class="hint">${job.stage === 'needs-approval' ? 'read spec.md, then /factory approve ' + esc(num) + '<br>' : job.pr ? `merge PR #${job.pr}<br>` : ''}or give feedback:<br>/factory &lt;anything&gt;</div>` : ''}
     </article>`
 }
 
@@ -417,10 +486,11 @@ async function render() {
   const html = COLUMNS.map((c) => `
     <section class="col ${c.cls || ''}">
       <div class="col-head">
-        <h2>${c.label}</h2><span class="who">${c.who}</span>
-        <span class="count">${cards.get(c).length || ''}</span>
+        <h2>${c.label}</h2>
+        <span class="count ${cards.get(c).length ? '' : 'zero'}">${cards.get(c).length}</span>
+        <span class="who">${c.who}</span>
       </div>
-      ${cards.get(c).reverse().join('') || '<div class="empty">—</div>'}
+      ${cards.get(c).reverse().join('') || '<div class="empty">No jobs</div>'}
     </section>`).join('')
   const banner = problems.map((p) => `<div class="banner">${esc(p)}</div>`).join('')
   if (html + banner !== lastRender) {
@@ -428,6 +498,7 @@ async function render() {
     $('board').innerHTML = html
     $('banner').innerHTML = banner
   }
+  $('run-one').textContent = jobs.some((j) => REPO_ID.test(j.id)) ? '/factory run <repo> <n>' : '/factory run <n>'
   const running = jobs.filter((j) => LIVE.has(j.stage)).length
   const cost = jobs.reduce((sum, j) => sum + Number(j.cost_usd), 0)
   $('totals').textContent = `${running} running · $${cost.toFixed(2)} API-equivalent`
@@ -454,7 +525,7 @@ async function loadJobs() {
   const doc = new DOMParser().parseFromString(listing, 'text/html')
   const ids = [...doc.querySelectorAll('a')]
     .map((a) => decodeURIComponent(a.getAttribute('href')))
-    .filter((h) => h.endsWith('/'))
+    .filter((h) => h.endsWith('/') && !h.startsWith('.'))
     .map((h) => h.slice(0, -1))
     .sort()
   return Promise.all(ids.map(async (id) => JSON.parse(await fetchText(`jobs/${id}/job.json`))))
@@ -469,15 +540,17 @@ async function listFiles(dir) {
   const out = []
   for (const h of hrefs) {
     if (h.endsWith('/')) out.push(...(await listFiles(dir + h)).map((f) => h + f))
-    else if (h.endsWith('.md')) out.push(h)
+    else if (h.endsWith('.md') || h === CHANGES) out.push(h)
   }
   return out
 }
 
-const ORDER = ['issue.md', 'intake.md', 'spec.md', 'build.md', 'decision.md', 'rejection.md']
+const CHANGES = 'changes.diff' // written by factory/bin/job
+const ORDER = ['issue.md', 'intake.md', 'spec.md', 'approval.md', 'build.md', 'decision.md', 'rejection.md']
 const ROUND_ORDER = ['checks', 'review-code', 'review-security', 'review-ux', 'review-ui', 'merge-checks']
 
 function fileRank(path) {
+  if (path === CHANGES) return [3, 0, path]
   if (ORDER.includes(path)) return [0, ORDER.indexOf(path), path]
   const round = path.match(/^round-(\d+)\/(.+)\.md$/)
   if (round) return [2, Number(round[1]) * 10 + ROUND_ORDER.indexOf(round[2]), path]
@@ -492,7 +565,7 @@ function sortFiles(files) {
 }
 
 function tone(first) {
-  if (/^(VERDICT:\s*PASS|GATE:\s*PASS|APPROVE|STATUS:\s*READY|DECISION:\s*ACCEPT)$/.test(first)) return 'good'
+  if (/^(VERDICT:\s*PASS|GATE:\s*PASS|APPROVE|APPROVED|STATUS:\s*READY|DECISION:\s*ACCEPT)$/.test(first)) return 'good'
   if (/^(VERDICT:\s*CHANGES|DECISION:\s*NEEDS-INFO)$/.test(first)) return 'warn'
   if (/^(ESCALATE|REJECTED|STATUS:\s*BLOCKED|GATE:\s*FAIL|DECISION:\s*REJECT)$/.test(first)) return 'stop'
   return null
@@ -510,7 +583,9 @@ async function refreshDrawer() {
   const base = `jobs/${job.id}/`
   const files = sortFiles(await listFiles(base))
   if (!openPath || !files.includes(openPath)) openPath = files[0] || null
+  const onChanges = openPath === CHANGES
 
+  const changed = files.includes(CHANGES) ? parseDiff(await fetchText(base + CHANGES)) : []
   let text = null
   if (openPath) {
     text = await fetchText(base + openPath)
@@ -523,6 +598,10 @@ async function refreshDrawer() {
   let group = null
   $('d-files').innerHTML = files.map((f) => {
     const g = f.includes('/') ? f.split('/')[0].replace('round-', 'Round ') : 'Job'
+    if (f === CHANGES) {
+      const sum = job.changes ? `<span class="sum" title="Changed files, added and deleted lines">${job.changes.files} ${totals(job.changes)}</span>` : ''
+      return `<div class="group changed">Changes${sum}</div>${changed.map(sourceRow).join('')}`
+    }
     const head = g !== group ? `<div class="group">${esc(g)}</div>` : ''
     group = g
     const round = f.match(/^round-(\d+)\//)
@@ -534,17 +613,21 @@ async function refreshDrawer() {
       <span class="v ${t || ''}"></span>${name}</button>`
   }).join('') || '<div class="empty">No files yet.</div>'
 
+  $('d-doc').className = onChanges ? '' : 'md'
   if (text !== openText) {
     openText = text
-    $('d-doc').innerHTML = text === null ? '<p class="note">Intake hasn’t written anything yet.</p>' : markdown(text)
+    $('d-doc').innerHTML = text === null ? '<p class="note">Intake hasn’t written anything yet.</p>'
+      : onChanges ? diffHtml(changed) : markdown(text)
   }
 }
 
-async function openDrawer(id) {
+async function openDrawer(id, path = null) {
   openJobId = id
-  openPath = null
+  openPath = path
+  openAt = 0
   openText = undefined
   document.body.classList.add('open')
+  $('d-doc').parentElement.scrollTop = 0
   try {
     await refreshDrawer()
   } catch (err) {
@@ -560,21 +643,91 @@ function closeDrawer() {
 document.addEventListener('click', (e) => {
   if (e.target.closest('a')) return
   const cardEl = e.target.closest('[data-job]')
-  if (cardEl) return openDrawer(cardEl.dataset.job)
+  if (cardEl) return openDrawer(cardEl.dataset.job, e.target.closest('[data-changes]') ? CHANGES : null)
   const fileEl = e.target.closest('[data-file]')
   if (fileEl) {
+    // The open file is not drawn again, so collapsed files stay collapsed.
+    if (openPath !== fileEl.dataset.file) openText = undefined
     openPath = fileEl.dataset.file
-    openText = undefined
+    openAt = Number(fileEl.dataset.at || 0)
+    pickedAt = Date.now()
     $('d-doc').parentElement.scrollTop = 0
-    return refreshDrawer()
+    return refreshDrawer().then(() => {
+      const el = $(`file-${fileEl.dataset.at}`)
+      if (!el) return
+      el.open = true
+      pickedAt = Date.now()
+      el.scrollIntoView()
+    })
   }
+  if (e.target.closest('[data-fold]')) {
+    const all = [...document.querySelectorAll('.dfile')]
+    const open = !all.some((d) => d.open)
+    all.forEach((d) => { d.open = open })
+    return
+  }
+  // Closing a long file from its sticky name: stay at that file, not further down.
+  const file = e.target.closest('.dfile summary')?.parentElement
+  if (file?.open) requestAnimationFrame(() => file.scrollIntoView({ block: 'nearest' }))
   if (e.target.closest('[data-close]')) closeDrawer()
 })
+// The side list follows the scroll. Not right after a pick: the last files can't reach the top.
+document.querySelector('.doc').addEventListener('scroll', (e) => {
+  if (openPath !== CHANGES || Date.now() - pickedAt < 300) return
+  const top = e.target.getBoundingClientRect().top + 1
+  openAt = Math.max(0, [...document.querySelectorAll('.dfile')].findLastIndex((d) => d.getBoundingClientRect().top <= top))
+  document.querySelectorAll('.file.src').forEach((b, i) => b.classList.toggle('on', i === openAt))
+})
+// "toggle" doesn't bubble, so it is caught on the way down.
+document.addEventListener('toggle', () => {
+  const fold = document.querySelector('[data-fold]')
+  if (fold) fold.textContent = document.querySelector('.dfile[open]') ? 'Collapse all' : 'Expand all'
+}, true)
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') return closeDrawer()
+  if (e.target.closest?.('a, button')) return // they handle their own keys
   const cardEl = e.target.closest?.('[data-job]')
   if (cardEl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDrawer(cardEl.dataset.job) }
 })
+
+// ---- Changed lines: a unified diff, every file under the other -------------
+
+function parseDiff(src) {
+  const files = []
+  let f = null
+  let left = 0, right = 0, inHunk = false
+  for (const line of src.replace(/\n$/, '').split('\n')) {
+    if (line.startsWith('diff --git ')) {
+      f = { path: line.replace(/^.* b\//, ''), note: '', added: 0, deleted: 0, rows: [] }
+      files.push(f)
+      inHunk = false
+    } else if (line.startsWith('@@')) {
+      const m = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@ ?(.*)$/)
+      left = Number(m[1]); right = Number(m[2]); inHunk = true
+      f.rows.push(`<div class="hunk">${m[3] ? esc(m[3]) : `line ${right}`}</div>`)
+    } else if (!inHunk) {
+      if (line.startsWith('new file')) f.note = 'new'
+      else if (line.startsWith('deleted file')) f.note = 'deleted'
+      else if (/^(Binary files|GIT binary)/.test(line)) f.rows.push('<div class="hunk">Binary file, no lines to show</div>')
+    } else if (!line.startsWith('\\')) { // "\ No newline at end of file"
+      const kind = line[0] === '+' ? 'plus' : line[0] === '-' ? 'minus' : ''
+      if (kind === 'plus') f.added++
+      if (kind === 'minus') f.deleted++
+      f.rows.push(`<div class="dl ${kind}"><span class="n old">${kind === 'plus' ? '' : left++}</span>`
+        + `<span class="n">${kind === 'minus' ? '' : right++}</span>`
+        + `<span class="s">${kind === 'plus' ? '+' : kind === 'minus' ? '−' : ''}</span><span class="t">${esc(line.slice(1))}</span></div>`)
+    }
+  }
+  return files
+}
+
+// A changed file in the side list: a click opens the changes at that file.
+const sourceRow = (x, i) =>
+  `<button class="file src ${openPath === CHANGES && i === openAt ? 'on' : ''}" data-file="${CHANGES}" data-at="${i}" title="${esc(x.path)} +${x.added} −${x.deleted}">${esc(x.path.split('/').pop())}</button>`
+
+const diffHtml = (files) => (files.length > 1 ? '<button class="fold" data-fold>Collapse all</button>' : '')
+  + files.map((x, i) => `<details class="dfile" id="file-${i}" open>
+  <summary><span class="p">${esc(x.path)}${x.note ? ` · ${x.note}` : ''}</span><span>${totals(x)}</span></summary>${x.rows.join('')}</details>`).join('')
 
 // ---- Markdown (just enough for the factory's files) ---------------------
 

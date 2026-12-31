@@ -1,0 +1,52 @@
+#!/usr/bin/env -S python3 -I
+"""Serves the board: factory/bin/serve [port] [--lan]
+
+Opens on this machine only, at http://localhost:8010 by default. --lan shares it
+with the local network: read only, but without a password, and the board shows
+the source code the jobs changed. Only dashboard.html and jobs/ are served.
+"""
+import sys
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+JOBS = ROOT / 'jobs'
+PAGE = ROOT / 'dashboard.html'
+
+
+class Board(SimpleHTTPRequestHandler):
+    def send_head(self):
+        if self.path == '/':
+            self.send_response(302)
+            self.send_header('Location', '/dashboard.html')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return None
+        # resolve() follows links, so a link out of jobs/ is refused as well.
+        path = Path(self.translate_path(self.path)).resolve()
+        if path != PAGE and path != JOBS and JOBS not in path.parents:
+            self.send_error(404)
+            return None
+        return super().send_head()
+
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    lan = '--lan' in args
+    ports = [a for a in args if a != '--lan']
+    if len(ports) > 1 or not all(p.isdigit() for p in ports):
+        sys.exit(__doc__.strip())
+    port = int(ports[0]) if ports else 8010
+    try:
+        server = ThreadingHTTPServer(('0.0.0.0' if lan else '127.0.0.1', port), partial(Board, directory=str(ROOT)))
+    except OSError as e:
+        sys.exit(f'serve: port {port}: {e.strerror}. Pick another: factory/bin/serve <port>')
+    print(f'http://localhost:{port}' + (' (shared on the local network)' if lan else ''), flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass

@@ -24,6 +24,21 @@ GitHub labels, and checks that `checks.sh` passes on `main`.
 You need Claude Code 2.1.257 or later, `python3`, and an authenticated
 [`gh`](https://cli.github.com/) that can push to the repo.
 
+## Update
+
+To bring a factory you installed earlier up to date, open Claude Code in that
+project and paste:
+
+```text
+Update the software factory in this project from the reference repository:
+
+https://github.com/yunior8908/ai-agent-factory/tree/main/src/software-factory-claude-code-v2/UPDATE.md
+```
+
+Your agent reads [`UPDATE.md`](UPDATE.md) and runs [`update.py`](update.py). It
+replaces the board, merges the scripts, the skill and the agents with your own
+edits, and never touches your jobs or `checks.sh`.
+
 ## The loop
 
 ```
@@ -101,9 +116,12 @@ factory/
   bin/job                     the only writer of job.json; refuses illegal moves; merges
   bin/gate                    runs checks.sh in a job's worktree → round-N/checks.md
   bin/route                   risk + surfaces → the job's reviewers and models
+  bin/serve                   serves the board to this machine, or to your network with --lan
   dashboard.html              the board
+  source.json                 the version you installed (the installer writes it)
 examples/jobs/                finished jobs from a real run
 INSTALL.md                    instructions for the installing agent
+UPDATE.md, update.py          bring an installed factory up to date
 DESIGN.md                     how it works and why
 ```
 
@@ -113,14 +131,19 @@ DESIGN.md                     how it works and why
 ## Dashboard
 
 ```bash
-cd factory && python3 -m http.server
+factory/bin/serve          # or: factory/bin/serve <port>
 ```
 
-Open <http://localhost:8000/dashboard.html>. Each job is a card with its issue
+Open <http://localhost:8010>. Each job is a card with its issue
 and PR, a row of gate and review chips per round, its risk, cost and
 time. Click a card to read every file the job wrote; each one opens with a
-short summary of what happened in that step. To see the example
+short summary of what happened in that step. A card also shows how many files
+and lines its branch changed; click that line to read the changes. To see the example
 jobs, copy `examples/jobs/` to `factory/jobs/` first.
+
+Only this machine can open the board. `factory/bin/serve --lan` shares it with
+your local network, read only but without a password, and the board shows the
+source code your jobs changed.
 
 Cost is the API-equivalent price of each job's agents, read from Claude Code's
 transcripts. On a subscription plan it shows where the spend goes, not what

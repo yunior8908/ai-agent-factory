@@ -133,8 +133,21 @@ break this.
   prompt. Intake, which reads it first, has no shell.
 - Agents push only `factory/*` branches. Only `factory/bin/job merge` merges,
   through `gh pr merge`. The factory never deploys.
+- The board is served to this machine only, because it shows source code and has
+  no password. `factory/bin/serve --lan` opens it to the local network. Either way
+  it serves only `dashboard.html` and `factory/jobs/`.
 - One PR per issue; at most `max_rounds` build rounds per job before a human
   is asked.
+
+## Updating an installed factory
+
+Installing adapts the agents and `config.json` to the project, so a new version
+can't simply be copied over. `factory/source.json` records the commit a project
+was installed from. With it, `update.py` merges three ways: the project's file,
+that original and the new version. `dashboard.html` and `bin/serve` are the same
+in every project, so they are replaced. That is why the board handles stages and
+job ids that only some factories have. A file that conflicts is left as it was,
+and its original commit stays in `source.json` until someone resolves it.
 
 ## What changed from v1
 

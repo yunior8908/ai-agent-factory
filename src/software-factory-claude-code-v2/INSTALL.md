@@ -40,19 +40,31 @@ factory/checks.sh
 factory/bin/job
 factory/bin/gate
 factory/bin/route
+factory/bin/serve
 factory/dashboard.html
 ```
 
 ```bash
-SRC=https://raw.githubusercontent.com/yunior8908/ai-agent-factory/main/src/software-factory-claude-code-v2
+COMMIT=$(git ls-remote https://github.com/yunior8908/ai-agent-factory.git refs/heads/main | cut -f1)
+SRC=https://raw.githubusercontent.com/yunior8908/ai-agent-factory/$COMMIT/src/software-factory-claude-code-v2
 for f in <the paths above>; do
   mkdir -p "$(dirname "$f")" && curl -fsSL "$SRC/$f" -o "$f"
 done
-chmod +x factory/checks.sh factory/bin/job factory/bin/gate factory/bin/route
+chmod +x factory/checks.sh factory/bin/job factory/bin/gate factory/bin/route factory/bin/serve
+cat > factory/source.json <<EOF
+{
+  "source": "https://github.com/yunior8908/ai-agent-factory/tree/main/src/software-factory-claude-code-v2",
+  "commit": "$COMMIT"
+}
+EOF
 ```
 
-Don't copy `README.md`, `DESIGN.md`, `INSTALL.md`, `LICENSE`, `examples/` or
-`docs/`. They describe the reference, not the user's project.
+`factory/source.json` records the version you installed. A later update needs it
+to tell the project's own edits from the original, so fetch every file from that
+one commit, and commit `source.json` with the rest.
+
+Don't copy `README.md`, `DESIGN.md`, `INSTALL.md`, `UPDATE.md`, `update.py`,
+`LICENSE`, `examples/`, `tests/` or `docs/`. They describe the reference, not the user's project.
 
 ## 2. Adapt
 
@@ -108,8 +120,8 @@ Then add a short section:
 `/factory run` builds every open GitHub issue labeled `factory` through
 intake → spec → build → gate → review → approve, one PR per issue. State is in
 `factory/jobs/` (gitignored); `factory/bin/job` is its only writer. Checks:
-`factory/checks.sh`. Dashboard: `cd factory && python3 -m http.server`, then
-open http://localhost:8000/dashboard.html.
+`factory/checks.sh`. Dashboard: `factory/bin/serve`, then open
+http://localhost:8010.
 
 Each job works in its own git worktree, a full checkout of the repo at
 `.worktrees/<job-id>` (gitignored). A tool run from the repo root that doesn't
@@ -148,9 +160,12 @@ gh label create factory:needs-human --color D93F0B --description "The factory ne
    `description`, `tools`, `model`, and `hooks` on the builder. Claude Code
    ignores unknown keys without a warning, so a typo silently changes behaviour.
 4. `python3 -m json.tool factory/config.json` succeeds.
-5. `git check-ignore factory/jobs/x .worktrees/x` prints both paths, and
+5. `factory/bin/serve` prints its address and the board opens there with no
+   jobs. Stop it afterwards.
+6. `git check-ignore factory/jobs/x .worktrees/x` prints both paths, and
    `git status --porcelain --untracked-files=all` lists every file from step 1
-   (the skill, the agents and `factory/`) as committable.
+   (the skill, the agents and `factory/`) and `factory/source.json` as
+   committable.
 
 ## 4. Hand over
 
