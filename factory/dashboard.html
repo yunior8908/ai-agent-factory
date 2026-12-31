@@ -53,7 +53,7 @@
   /* Repos: only in a factory that works on several */
   .layout { display: flex; flex: 1; }
   .layout .board { min-width: 0; }
-  .repos { flex: none; width: 184px; padding: 20px 0 40px 20px; }
+  .repos { flex: none; width: 232px; padding: 20px 0 40px 20px; }
   .repos[hidden] { display: none; }
   .repos .group { margin-bottom: 16px; }
   .repos h2 {
@@ -470,7 +470,7 @@ const totals = (c) => `<span class="add">+${c.added}</span> <span class="del">�
 const changeLine = (c) => `${c.files} ${c.files === 1 ? 'file' : 'files'} ${totals(c)}`
 
 // 004-dark-mode → 004. A factory for several repos names the repo first: api-057-fix-login → api 57.
-const REPO_ID = /^([a-z]\w*)-(\d+)/i
+const REPO_ID = /^([a-z][\w-]*?)-(\d+)/i
 function shortId(id) {
   const m = id.match(REPO_ID)
   return m ? `${m[1]} ${Number(m[2])}` : id.split('-')[0]
@@ -480,7 +480,7 @@ function card(job, rounds) {
   const live = LIVE.has(job.stage)
   const human = ON_YOU.has(job.stage)
   const done = job.stage === 'merged' || job.stage === 'rejected'
-  const num = shortId(job.id)
+  const num = repo ? `#${job.issue}` : shortId(job.id) // the sidebar already names the repo
   const flag = job.stage === 'needs-approval' ? '<span class="flag">approve spec</span>'
     : job.stage === 'ready' ? '<span class="flag">merge</span>'
     : human ? '<span class="flag">your call</span>'
