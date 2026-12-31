@@ -141,6 +141,11 @@ short summary of what happened in that step. A card also shows how many files
 and lines its branch changed; click that line to read the changes. To see the example
 jobs, copy `examples/jobs/` to `factory/jobs/` first.
 
+In a factory that works on several repos, a sidebar lists each repo that has jobs,
+with how many are running and how many wait for you. Pick one to see only its
+jobs and cost. The board reads the repo from `repo` in `job.json`; with fewer
+than two repos there is no sidebar.
+
 Only this machine can open the board. `factory/bin/serve --lan` shares it with
 your local network, read only but without a password, and the board shows the
 source code your jobs changed.
