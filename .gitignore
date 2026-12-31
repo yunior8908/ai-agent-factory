@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Local settings and runtime state
+/.claude/worktrees/
+/.claude/launch.json
+/.claude/*.local.*
+/factory/jobs/
+/factory/.update/
+/.worktrees/
+
+# Environment files
+.env
+.env.*
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

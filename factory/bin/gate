@@ -88,13 +88,26 @@ def gate(job_id, merge):
     sys.exit(0 if verdict == "PASS" else 1)
 
 
+def prompt_text(lines):
+    """The user messages before the agent's first reply. Attachment lines can come before the prompt."""
+    texts = []
+    for line in lines:
+        entry = json.loads(line)
+        if entry.get("type") == "assistant":
+            break
+        if entry.get("type") != "user":
+            continue
+        content = (entry.get("message") or {}).get("content") or ""
+        texts += [content] if isinstance(content, str) else [b.get("text", "") for b in content if isinstance(b, dict)]
+    return " ".join(texts)
+
+
 def hook():
     event = json.load(sys.stdin)
     if event.get("stop_hook_active"):
         sys.exit(0)  # one nudge per stop; the gate decides
     with open(Path(event["agent_transcript_path"]).expanduser()) as f:
-        content = json.loads(f.readline())["message"]["content"]
-    prompt = content if isinstance(content, str) else " ".join(b.get("text", "") for b in content)
+        prompt = prompt_text(f)
     job_id = prompt.split("Job: ", 1)[1].split(".", 1)[0]
     job = json.loads((FACTORY / "jobs" / job_id / "job.json").read_text())
     code, log, _ = run_checks(job["worktree"])

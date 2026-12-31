@@ -14,7 +14,7 @@ Usage:
   job feedback <job>             needs-human → build, with your feedback (stdin) as feedback-<k>.md
   job reject <job>               needs-info or needs-human → rejected, with your reason (stdin) as rejection.md
   job agents <job> <json>        record the routed agent set (called by factory/bin/route)
-  job sync <job>                 refresh reviews, gate and cost from the job's files
+  job sync <job>                 refresh reviews, gate, changes.diff and cost
   job summary [<job>...]         table of jobs: issue, stage, PR, cost, time
 
 <job> is a job id (004-dark-mode) or an issue number (12).
@@ -70,7 +70,7 @@ def now():
 
 
 def run(cmd, cwd=REPO, check=True):
-    res = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    res = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, errors="replace")
     if check and res.returncode != 0:
         raise Refused(f"`{' '.join(cmd)}` failed: {(res.stderr or res.stdout).strip()}")
     return res
@@ -251,11 +251,18 @@ def transcripts_dir():
     return config / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(REPO))
 
 
-def prompt_text(line):
-    content = json.loads(line)["message"]["content"]
-    if isinstance(content, str):
-        return content
-    return " ".join(b.get("text", "") for b in content if isinstance(b, dict))
+def prompt_text(lines):
+    """The user messages before the agent's first reply. Attachment lines can come before the prompt."""
+    texts = []
+    for line in lines:
+        entry = json.loads(line)
+        if entry.get("type") == "assistant":
+            break
+        if entry.get("type") != "user":
+            continue
+        content = (entry.get("message") or {}).get("content") or ""
+        texts += [content] if isinstance(content, str) else [b.get("text", "") for b in content if isinstance(b, dict)]
+    return " ".join(texts)
 
 
 def cost_usd(job):
@@ -271,9 +278,9 @@ def cost_usd(job):
     total = 0.0
     for path in transcripts_dir().glob("*/subagents/agent-*.jsonl"):
         with path.open() as f:
-            first = f.readline()
-            if not first or needle not in prompt_text(first):
+            if needle not in prompt_text(f):
                 continue
+            f.seek(0)
             usage_by_message = {}
             for line in f:
                 entry = json.loads(line)
@@ -286,17 +293,62 @@ def cost_usd(job):
             if tokens == 0:
                 continue
             if model not in prices:
-                die(f"no price for model {model} in factory/config.json prices_usd_per_mtok")
+                print(f"job: warning: no price for {model} in factory/config.json; its cost is left out", file=sys.stderr)
+                continue
             p = prices[model]
             split = u.get("cache_creation") or {}
             write_1h = split.get("ephemeral_1h_input_tokens", 0)
             write_5m = u.get("cache_creation_input_tokens", 0) - write_1h
-            total += (u.get("input_tokens", 0) * p["input"]
+            prompt = tokens - u.get("output_tokens", 0)
+            long = p.get("long_prompt")
+            factor = long["multiplier"] if long and prompt > long["over"] else 1
+            total += factor * (u.get("input_tokens", 0) * p["input"]
                       + u.get("output_tokens", 0) * p["output"]
                       + write_5m * p["cache_write_5m"]
                       + write_1h * p["cache_write_1h"]
                       + u.get("cache_read_input_tokens", 0) * p["cache_read"]) / 1e6
     return round(total, 2)
+
+
+# ---- Changed lines for the dashboard ----------------------------------------
+
+
+def write_diff(job):
+    """Save the branch's changes as changes.diff.
+
+    Read from the worktree, or once from the PR when the worktree is gone. A
+    merged branch has no difference left with its base, so the last diff is kept.
+    """
+    path = job_dir(job["id"]) / "changes.diff"
+    if Path(job["worktree"]).exists():
+        res = git(job, "-c", "core.quotePath=off", "diff", "--no-color", "--no-ext-diff", "--no-renames",
+                  "--src-prefix=a/", "--dst-prefix=b/", f"origin/{BASE}...HEAD", check=False)
+    elif job["pr"] and not path.exists():
+        res = run(["gh", "pr", "diff", str(job["pr"])], check=False)
+    else:
+        return
+    if res.returncode != 0:
+        print(f"job: warning: {job['id']}: changes not read: {res.stderr.strip()}", file=sys.stderr)
+    elif res.stdout:
+        path.write_text(res.stdout)
+
+
+def diff_totals(job):
+    """{files, added, deleted} of changes.diff, or None without changes."""
+    path = job_dir(job["id"]) / "changes.diff"
+    if not path.exists():
+        return None
+    files = added = deleted = 0
+    in_hunk = False
+    for line in path.read_text().split("\n"):
+        if line.startswith("diff --git "):
+            files, in_hunk = files + 1, False
+        elif line.startswith("@@"):
+            in_hunk = True
+        elif in_hunk:
+            added += line.startswith("+")
+            deleted += line.startswith("-")
+    return {"files": files, "added": added, "deleted": deleted}
 
 
 # ---- Sync: fields derived from files ---------------------------------------
@@ -324,6 +376,8 @@ def sync(job):
                 line = first_line(rd / f"review-{r}.md")
                 m = re.fullmatch(r"VERDICT:\s*(PASS|CHANGES)", line or "")
                 job["reviews"][r] = m.group(1) if m else ("pending" if line is None else "invalid")
+    write_diff(job)
+    job["changes"] = diff_totals(job)
     job["cost_usd"] = cost_usd(job)
     return job
 
@@ -537,7 +591,7 @@ def cmd_create(number):
         "branch": f"factory/{job_id}",
         "worktree": str(REPO / ".worktrees" / job_id),
         "stage": "intake", "round": 0, "round_limit": CONFIG["max_rounds"],
-        "intake": None, "agents": None, "gate": None, "reviews": {},
+        "intake": None, "agents": None, "gate": None, "reviews": {}, "changes": None,
         "cost_usd": 0.0, "started": now(), "ended": None,
     }
     write_issue_md(job)
