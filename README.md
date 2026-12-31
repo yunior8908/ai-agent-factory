@@ -144,7 +144,8 @@ jobs, copy `examples/jobs/` to `factory/jobs/` first.
 In a factory that works on several repos, a sidebar lists each repo that has jobs,
 with how many are running and how many wait for you. Pick one to see only its
 jobs and cost. The board reads the repo from `repo` in `job.json`; with fewer
-than two repos there is no sidebar.
+than two repos there is no sidebar. When jobs also have a `project`, the sidebar
+groups the repos by project.
 
 Only this machine can open the board. `factory/bin/serve --lan` shares it with
 your local network, read only but without a password, and the board shows the
