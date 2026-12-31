@@ -50,6 +50,29 @@
     border-radius: 8px; color: var(--human); font-family: var(--mono); font-size: 12px;
   }
 
+  /* Repos: only in a factory that works on several */
+  .layout { display: flex; flex: 1; }
+  .layout .board { min-width: 0; }
+  .repos { flex: none; width: 184px; padding: 20px 0 40px 20px; }
+  .repos[hidden] { display: none; }
+  .repos h2 {
+    margin: 0 0 8px; padding: 0 12px; font-size: 13px; font-weight: 600; line-height: 20px;
+  }
+  .repo {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px 12px;
+    border: 0; border-radius: 8px; background: none; color: var(--muted); text-align: left; cursor: pointer;
+  }
+  .repo:hover { background: var(--panel); color: var(--text); }
+  .repo[aria-current] { background: var(--card); color: var(--text); font-weight: 600; }
+  .repo:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+  .repo .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .repo .live, .repo .human {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--mono); font-size: 12px; font-weight: 400;
+  }
+  .repo .live { color: var(--active); }
+  .repo .human { color: var(--human); }
+
   /* Board */
   .board {
     display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px;
@@ -278,11 +301,16 @@
     .board { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 28px; }
   }
   @media (max-width: 840px) {
+    .layout { flex-direction: column; }
+    .repos { display: flex; gap: 6px; width: auto; padding: 12px 32px 0; overflow-x: auto; }
+    .repos h2 { display: none; }
+    .repo { flex: none; width: auto; min-height: 44px; }
     .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
     header { padding: 20px 16px 4px; }
     .banner { margin: 12px 16px 0; }
+    .repos { padding: 12px 16px 0; }
     .board { grid-template-columns: 1fr; padding: 16px 16px 32px; }
     footer { padding: 0 16px 24px; flex-direction: column; gap: 4px; }
     .drawer { border-left: 0; }
@@ -310,7 +338,10 @@
   <div class="status" id="status">connecting…</div>
 </header>
 <div id="banner"></div>
-<main class="board" id="board"></main>
+<div class="layout">
+  <nav class="repos" id="repos" aria-label="Repos" hidden></nav>
+  <main class="board" id="board"></main>
+</div>
 <footer>
   <span>/factory run</span>
   <span id="run-one">/factory run &lt;n&gt;</span>
@@ -349,6 +380,7 @@ const COLUMNS = [
 // for a person there, and `merging` only in those that merge by themselves.
 const STAGES = new Set(COLUMNS.flatMap((c) => c.stages))
 const LIVE = new Set(['intake', 'spec', 'build', 'gate', 'review', 'approve', 'merging'])
+const ON_YOU = new Set(['needs-approval', 'needs-human', 'ready'])
 const SHORT = { code: 'code', ux: 'ux', ui: 'ui', security: 'sec' }
 
 const $ = (id) => document.getElementById(id)
@@ -357,6 +389,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
 
 let jobs = []
 let lastRender = ''
+let lastRepos = ''
+let repo = null // the repo on the board; null in a factory for one repo
 const roundCache = new Map() // "<job>/<n>" -> verdicts of a finished round
 let openJobId = null
 let openPath = null
@@ -442,7 +476,7 @@ function shortId(id) {
 
 function card(job, rounds) {
   const live = LIVE.has(job.stage)
-  const human = ['needs-approval', 'needs-human', 'ready'].includes(job.stage)
+  const human = ON_YOU.has(job.stage)
   const done = job.stage === 'merged' || job.stage === 'rejected'
   const num = shortId(job.id)
   const flag = job.stage === 'needs-approval' ? '<span class="flag">approve spec</span>'
@@ -473,15 +507,50 @@ function card(job, rounds) {
     </article>`
 }
 
+// A factory for several repos writes `repo` in job.json. Each repo gets its own board.
+function pickRepo() {
+  const repos = [...new Set(jobs.map((j) => j.repo).filter(Boolean))].sort()
+  if (repos.length < 2) { repo = null; return repos }
+  const asked = repos.find((name) => `#${encodeURIComponent(name)}` === location.hash)
+  if (asked) repo = asked
+  else if (!repos.includes(repo)) {
+    const busy = (set) => jobs.find((j) => j.repo && set.has(j.stage))?.repo
+    repo = busy(ON_YOU) || busy(LIVE) || repos[0]
+  }
+  return repos
+}
+
+function renderRepos(repos) {
+  const html = repos.length < 2 ? '' : '<h2>Repos</h2>' + repos.map((name) => {
+    const count = (set) => jobs.filter((j) => j.repo === name && set.has(j.stage)).length
+    const [live, human] = [count(LIVE), count(ON_YOU)]
+    return `<button class="repo" data-repo="${esc(name)}" ${name === repo ? 'aria-current="true"' : ''}>
+      <span class="name">${esc(name)}</span>
+      ${live ? `<span class="live" title="${live} running" aria-label="${live} running"><span class="pulse"></span>${live}</span>` : ''}
+      ${human ? `<span class="human" title="${human} waiting for you" aria-label="${human} waiting for you">! ${human}</span>` : ''}
+    </button>`
+  }).join('')
+  if (html === lastRepos) return
+  lastRepos = html
+  const focused = document.activeElement?.dataset?.repo
+  $('repos').innerHTML = html
+  $('repos').hidden = !html
+  if (focused) [...document.querySelectorAll('[data-repo]')].find((b) => b.dataset.repo === focused)?.focus()
+}
+
 async function render() {
+  renderRepos(pickRepo())
+  const shownRepo = repo
+  const shown = repo ? jobs.filter((j) => j.repo === repo) : jobs
   const problems = []
   const cards = new Map(COLUMNS.map((c) => [c, []]))
-  for (const job of jobs) {
+  for (const job of shown) {
     if (!STAGES.has(job.stage)) { problems.push(`Job ${job.id} has unknown stage "${job.stage}"`); continue }
     const rounds = []
     for (let n = 1; n <= job.round; n++) rounds.push(roundRow(job, n, await roundVerdicts(job, n)))
     cards.get(COLUMNS.find((c) => c.stages.includes(job.stage))).push(card(job, rounds))
   }
+  if (repo !== shownRepo) return // another repo was picked while the verdicts loaded
   // Newest first within a column.
   const html = COLUMNS.map((c) => `
     <section class="col ${c.cls || ''}">
@@ -498,9 +567,10 @@ async function render() {
     $('board').innerHTML = html
     $('banner').innerHTML = banner
   }
-  $('run-one').textContent = jobs.some((j) => REPO_ID.test(j.id)) ? '/factory run <repo> <n>' : '/factory run <n>'
-  const running = jobs.filter((j) => LIVE.has(j.stage)).length
-  const cost = jobs.reduce((sum, j) => sum + Number(j.cost_usd), 0)
+  $('run-one').textContent = repo ? `/factory run ${repo} <n>`
+    : jobs.some((j) => REPO_ID.test(j.id)) ? '/factory run <repo> <n>' : '/factory run <n>'
+  const running = shown.filter((j) => LIVE.has(j.stage)).length
+  const cost = shown.reduce((sum, j) => sum + Number(j.cost_usd), 0)
   $('totals').textContent = `${running} running · $${cost.toFixed(2)} API-equivalent`
 }
 
@@ -642,6 +712,8 @@ function closeDrawer() {
 
 document.addEventListener('click', (e) => {
   if (e.target.closest('a')) return
+  const repoEl = e.target.closest('[data-repo]')
+  if (repoEl) { location.hash = encodeURIComponent(repoEl.dataset.repo); return }
   const cardEl = e.target.closest('[data-job]')
   if (cardEl) return openDrawer(cardEl.dataset.job, e.target.closest('[data-changes]') ? CHANGES : null)
   const fileEl = e.target.closest('[data-file]')
@@ -683,6 +755,7 @@ document.addEventListener('toggle', () => {
   const fold = document.querySelector('[data-fold]')
   if (fold) fold.textContent = document.querySelector('.dfile[open]') ? 'Collapse all' : 'Expand all'
 }, true)
+window.addEventListener('hashchange', () => render())
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') return closeDrawer()
   if (e.target.closest?.('a, button')) return // they handle their own keys
